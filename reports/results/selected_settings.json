@@ -1,0 +1,46 @@
+{
+  "lightgbm": {
+    "target_mode": "delta",
+    "objective": "regression_l1"
+  },
+  "arima": {
+    "cpu_usage_ghz": {
+      "order": [
+        0,
+        1,
+        1
+      ],
+      "n_harmonics": 0
+    },
+    "mem_usage_gb": {
+      "order": [
+        2,
+        1,
+        2
+      ],
+      "n_harmonics": 4
+    },
+    "net_total_mbs": {
+      "order": [
+        2,
+        0,
+        2
+      ],
+      "n_harmonics": 4
+    }
+  },
+  "gru": {
+    "cpu_usage_ghz": {
+      "window": 72,
+      "hidden_size": 64
+    },
+    "mem_usage_gb": {
+      "window": 36,
+      "hidden_size": 32
+    },
+    "net_total_mbs": {
+      "window": 36,
+      "hidden_size": 64
+    }
+  }
+}

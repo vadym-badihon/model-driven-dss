@@ -1,0 +1,74 @@
+# Параметри експериментів з прогнозування навантаження
+
+data:
+  cluster_csv: data/processed/cluster_5min.csv
+  timezone: Europe/Amsterdam    # дані в UTC, дата-центр у Нідерландах
+
+split:                          # хронологічне розбиття, доби
+  train_days: 21
+  val_days: 4                   # решта (~5 діб) — тест
+
+targets:                        # ряди, які прогнозуємо
+  - cpu_usage_ghz
+  - mem_usage_gb
+  - net_total_mbs
+
+horizons:
+  main: [1, 6, 12]              # 5, 30, 60 хв — основна таблиця
+  curve: [1, 3, 6, 12, 24, 36, 48, 72]   # до 6 год — графік «похибка від горизонту»
+
+lightgbm:
+  # Кандидати перевіряються на валідації, переможець обирається автоматично
+  # (найменша середня MASE) і записується в reports/results/selected_settings.json
+  candidates:
+    target_modes: [level, delta]          # level: прогноз значення; delta: прогноз зміни відносно поточного
+    objectives: [regression, regression_l1]   # L2 (квадратична) або L1 (абсолютна) функція втрат
+  params:
+    learning_rate: 0.05
+    num_leaves: 31
+    min_child_samples: 50
+    feature_fraction: 0.8
+    bagging_fraction: 0.8
+    bagging_freq: 1
+    seed: 42
+    verbose: -1
+  num_boost_round: 2000
+  early_stopping_rounds: 100
+
+arima:
+  # Добова сезонність (за потреби) задається гармоніками Фур'є, динаміка — ARIMA(p, d, q)
+  candidates:
+    orders: [[1, 0, 1], [2, 0, 2], [0, 1, 1], [1, 1, 1], [2, 1, 2]]
+    n_harmonics: [0, 2, 4]      # 0 — без сезонної складової
+  # Для кожного ряду переможець обирається автоматично (найменша середня MAE на валідації)
+
+gru:
+  # Рекурентна мережа GRU: одна мережа на ціль прогнозує зміну y(t+h) - y(t)
+  # одразу для всіх горизонтів до 6 год
+  candidates:                   # обираються на валідації (найменша середня MAE)
+    window: [36, 72, 144]       # довжина вікна історії: 3, 6, 12 год
+    hidden_size: [32, 64]       # розмір прихованого стану GRU
+  params:
+    lr: 0.001
+    batch_size: 256
+    max_epochs: 60
+    patience: 6                 # раннє зупинення: 6 епох без покращення на валідації
+    seed: 42
+
+decision:
+  # Симуляція автомасштабування: скільки одиниць ресурсу виділяти
+  lead_steps: 6                 # нові ресурси запрацьовують через 30 хв -> рішення за прогнозом на 30 хв
+  units:                        # розмір однієї одиниці (умовного сервера) для кожного ресурсу
+    cpu_usage_ghz: 100          # ГГц
+    mem_usage_gb: 64            # ГБ
+    net_total_mbs: 25           # МБ/с
+  target_shortage_pct: 2.0      # допустима частка часу з нестачею ресурсів, %
+  margin_grid: [0.0, 2.0, 0.01] # запаси, які перебираються на валідації: від, до, крок
+  quantile: 0.9                 # квантиль для обережного (верхнього) прогнозу
+  scale_down_after: 12          # прибирати ресурси лише після 1 год надлишку поспіль
+  min_interval: 6               # і не частіше ніж раз на 30 хв
+  tradeoff_scale_down_after: [6, 12, 24, 48]   # 30 хв, 1, 2, 4 год — компроміс «дії ↔ переплата»
+
+output:
+  results_dir: reports/results
+  figures_dir: reports/figures/models

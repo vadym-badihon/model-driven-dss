@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.env
+.streamlit/
+
+data/raw/
+data/processed/
+models/
+logs/
+
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
